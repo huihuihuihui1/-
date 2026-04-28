@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>人员资质证书查询系统 - 筛选结果</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" rel="stylesheet">
+
+    <!-- 配置Tailwind自定义颜色和字体 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#36CFC9',
+                        accent: '#722ED1',
+                        neutral: '#86909C',
+                        light: '#F2F3F5',
+                        dark: '#1D2129'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .shadow-soft {
+                box-shadow: 0 2px 15px rgba(0, 0, 0, 0.05);
+            }
+            .transition-custom {
+                transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            }
+            .card-hover {
+                transition: all 0.3s ease;
+            }
+            .card-hover:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans text-dark">
+    <!-- 顶部导航 -->
+    <header class="bg-white shadow-sm sticky top-0 z-50 transition-custom">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <i class="fa fa-sort text-primary text-2xl"></i>
+                <h1 class="text-xl md:text-2xl font-bold text-primary">人员资质证书查询系统</h1>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8 max-w-5xl">
+        <!-- 结果展示区域 -->
+        <section class="mb-10">
+            <div class="bg-white rounded-xl shadow-soft p-6 md:p-8">
+                <div class="flex flex-col md:flex-row md:items-center justify-between mb-6">
+                    <h2 class="text-xl font-semibold flex items-center">
+                        <i class="fa fa-table text-primary mr-2"></i>筛选结果
+                    </h2>
+                    <div class="mt-4 md:mt-0 flex flex-wrap gap-3">
+                        <a href="/" class="inline-flex items-center bg-light text-neutral px-4 py-2 rounded-lg hover:bg-gray-200 transition-custom">
+                            <i class="fa fa-home mr-1"></i>返回首页
+                        </a>
+                        <a href="javascript:history.back()" class="inline-flex items-center bg-light text-neutral px-4 py-2 rounded-lg hover:bg-gray-200 transition-custom">
+                            <i class="fa fa-arrow-left mr-1"></i>重新筛选
+                        </a>
+                        <a href="/download?keyword={{ request.args.get('keyword', '') }}&priority={{ request.args.getlist('priority')|join(',') }}&certificate_names={{ request.args.get('certificate_names', '') }}&is_certificate_filter={{ request.args.get('is_certificate_filter', 'false') }}&partial_match={{ request.args.get('partial_match', 'false') }}&partial_match_count={{ request.args.get('partial_match_count', '1') }}" class="inline-flex items-center bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary/90 transition-custom font-medium">
+                            <i class="fa fa-download mr-1"></i>下载结果
+                        </a>
+                    </div>
+                </div>
+
+                {% if filtered_df.empty %}
+                    <div class="py-12 text-center">
+                        <i class="fa fa-search text-5xl text-gray-300 mb-4"></i>
+                        <p class="text-gray-500">未找到匹配的记录</p>
+                    </div>
+                {% else %}
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {% for index, row in filtered_df.iterrows() %}
+                            <div class="bg-white rounded-xl shadow-soft p-5 border border-gray-100 card-hover cursor-pointer relative" data-href="/detail?name={{ row['所属人员.姓名'] }}">
+                                <!-- 满足关键词数量标识 -->
+                                {% if 'match_count' in row %}
+                                    <div class="absolute top-0 left-0 -translate-y-2 -translate-x-2 bg-primary text-white text-xs font-bold rounded-full w-8 h-8 flex items-center justify-center shadow-md">
+                                        {{ row['match_count'] }}
+                                    </div>
+                                {% endif %}
+                                <div class="flex flex-col items-center text-center mb-4">
+                                    <h3 class="text-lg font-semibold text-primary mb-1">{{ row['所属人员.姓名'] }}</h3>
+                                    <p class="text-sm text-neutral mb-3">{{ row['管理部门'] }}</p>
+                                    {% if request.args.get('is_certificate_filter', 'false') == 'true' %}
+                                        <!--<div class="flex flex-wrap gap-2 justify-center mb-2">-->
+                                            <!--{% for cert in row['证书名称'].split('、') %}-->
+                                                <span class="bg-primary/10 text-primary text-xs px-3 py-1 rounded-full">
+                                                    <i class="fa fa-certificate mr-1"></i>{{ cert }}
+                                                </span>
+                                            {% endfor %}
+                                        </div>
+                                    {% else %}
+                                        <span class="bg-primary/10 text-primary text-xs px-3 py-1 rounded-full mb-2">
+                                            <i class="fa fa-certificate mr-1"></i>{{ row['证书名称'] }}
+                                        </span>
+                                    {% endif %}
+
+                                </div>
+                                <div class="mt-4 pt-4 border-t border-gray-100 flex justify-center">
+                                    <span class="text-primary text-sm flex items-center hover:underline">
+                                        查看详情 <i class="fa fa-angle-right ml-1"></i>
+                                    </span>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+        </section>
+    </main>
+
+    <!-- 筛选结果模态对话框 -->
+    <div id="resultsModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-xl shadow-2xl p-6 max-w-2xl w-full mx-4 max-h-[80vh] overflow-y-auto">
+            <!-- 模态框头部 -->
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-xl font-bold text-gray-800">满足筛选条件的人员名单</h3>
+                <button id="closeModalBtn" class="text-gray-400 hover:text-gray-600 transition-colors">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <!-- 模态框内容 -->
+            <div class="mb-6">
+                <p class="text-gray-600 mb-4">以下人员满足您设置的筛选条件：</p>
+                
+                <!-- 动态生成人员列表 -->
+                {% if filtered_df.empty %}
+                    <p class="text-gray-500 text-center py-4">未找到满足条件的人员</p>
+                {% else %}
+                    {% set unique_names = [] %}
+                    {% for index, row in filtered_df.iterrows() %}
+                        {% if row['所属人员.姓名'] not in unique_names %}
+                            {% set _ = unique_names.append(row['所属人员.姓名']) %}
+                        {% endif %}
+                    {% endfor %}
+                    
+                    <ul class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                        {% for name in unique_names %}
+                            <li class="bg-primary/10 text-primary px-4 py-2 rounded-lg text-center font-medium hover:bg-primary/20 transition-colors">
+                                {{ name }}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                    
+                    <!-- 统计信息 -->
+                    <p class="text-sm text-gray-500 mt-4 text-center">
+                        共找到 <span class="font-bold text-primary">{{ unique_names|length }}</span> 位满足条件的人员
+                    </p>
+                {% endif %}
+            </div>
+            
+            <!-- 模态框底部 -->
+            <div class="flex justify-center">
+                <button id="confirmBtn" class="bg-primary text-white px-6 py-2 rounded-lg hover:bg-primary/90 transition-colors font-medium">
+                    确认
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 添加卡片点击效果
+        document.addEventListener('DOMContentLoaded', function() {
+            const cards = document.querySelectorAll('.card-hover');
+            cards.forEach(card => {
+                card.addEventListener('click', function() {
+                    window.location.href = this.dataset.href;
+                });
+            });
+        });
+        
+
+        // 筛选结果模态框功能
+        document.addEventListener('DOMContentLoaded', function() {
+            const resultsModal = document.getElementById('resultsModal');
+            const closeModalBtn = document.getElementById('closeModalBtn');
+            const confirmBtn = document.getElementById('confirmBtn');
+            
+            // 页面加载时自动显示模态框
+            if (resultsModal) {
+                resultsModal.classList.remove('hidden');
+            }
+            
+            // 关闭模态框的函数
+            const closeModal = () => {
+                if (resultsModal) {
+                    resultsModal.classList.add('hidden');
+                }
+            };
+            
+            // 关闭按钮事件
+            if (closeModalBtn) {
+                closeModalBtn.addEventListener('click', closeModal);
+            }
+            
+            // 确认按钮事件
+            if (confirmBtn) {
+                confirmBtn.addEventListener('click', closeModal);
+            }
+            
+            // 点击模态框外部关闭
+            if (resultsModal) {
+                resultsModal.addEventListener('click', (e) => {
+                    if (e.target === resultsModal) {
+                        closeModal();
+                    }
+                });
+            }
+            
+            // 按ESC键关闭
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeModal();
+                }
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>人员资质证书查询系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" rel="stylesheet">
+
+    <!-- 配置Tailwind自定义颜色和字体 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#36CFC9',
+                        accent: '#722ED1',
+                        neutral: '#86909C',
+                        light: '#F2F3F5',
+                        dark: '#1D2129'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .shadow-soft {
+                box-shadow: 0 2px 15px rgba(0, 0, 0, 0.05);
+            }
+            .transition-custom {
+                transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans text-dark">
+    <!-- 顶部导航 -->
+    <header class="bg-white shadow-sm sticky top-0 z-50 transition-custom">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <i class="fa fa-sort text-primary text-2xl"></i>
+                <h1 class="text-xl md:text-2xl font-bold text-primary">人员资质证书查询系统</h1>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8 max-w-4xl">
+        <!-- 文件上传区域 -->
+        <section class="mb-10">
+            <div class="bg-white rounded-xl shadow-soft p-6 md:p-8">
+                <h2 class="text-xl font-semibold mb-6 flex items-center">
+                    <i class="fa fa-upload text-primary mr-2"></i>上传Excel文件
+                </h2>
+                <div class="text-center space-y-4">
+                    <p class="text-gray-600 mb-6">系统已自动加载程序运行目录中的"人员资质证书.db"数据库文件。点击下方按钮上传新的Excel文件进行更新。</p>
+                    
+                    <!-- 上传按钮 -->
+                    <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
+                        <div class="relative">
+                            <button id="uploadBtn" class="bg-primary text-white px-8 py-3 rounded-lg hover:bg-primary/90 transition-custom font-medium flex items-center justify-center">
+                                <i class="fa fa-file-excel-o mr-2"></i>选择Excel文件
+                            </button>
+                            <input type="file" id="fileInput" accept=".xlsx, .xls" class="absolute inset-0 opacity-0 cursor-pointer" />
+                        </div>
+                        
+                        <!-- 转换状态显示 -->
+                        <div id="statusContainer" class="hidden w-full max-w-md">
+                            <div class="bg-gray-50 rounded-lg p-4">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span id="statusText" class="text-gray-700 font-medium"></span>
+                                    <span id="progressPercent" class="text-primary font-medium"></span>
+                                </div>
+                                <div class="w-full bg-gray-200 rounded-full h-2.5">
+                                    <div id="progressBar" class="bg-primary h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                                </div>
+                                <p id="statusMessage" class="text-sm text-gray-500 mt-2"></p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 结果消息 -->
+                    <div id="resultMessage" class="hidden mt-4 p-4 rounded-lg"></div>
+                    
+                    <!-- 文件限制说明 -->
+                    <p class="text-xs text-gray-500 mt-4">
+                        支持文件格式：.xlsx, .xls | 最大文件大小：50MB
+                    </p>
+                </div>
+            </div>
+        </section>
+        
+        <!-- 筛选选项区域 -->
+        <section class="mb-10">
+            <div class="bg-white rounded-xl shadow-soft p-6 md:p-8">
+                <h2 class="text-xl font-semibold mb-6 flex items-center">
+                    <i class="fa fa-database text-primary mr-2"></i>选择查询方式
+                </h2>
+                <div class="text-center space-y-4">
+                    <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                    <a href="{{ url_for('certificate_filter') }}" class="bg-primary text-white px-8 py-3 rounded-lg hover:bg-primary/90 transition-custom font-medium w-full sm:w-auto flex items-center justify-center">
+                        <i class="fa fa-filter mr-2"></i>多证书筛选
+                    </a>
+                    <!-- 管理员可见的按钮 -->
+                    {% if session.get('user_type') == 'admin' %}
+                    <a href="#" id="stats-btn" class="bg-accent text-white px-8 py-3 rounded-lg hover:bg-accent/90 transition-custom font-medium w-full sm:w-auto flex items-center justify-center">
+                        <i class="fa fa-bar-chart mr-2"></i>查询统计
+                    </a>
+                    <a href="{{ url_for('password_management') }}" class="bg-secondary text-white px-8 py-3 rounded-lg hover:bg-secondary/90 transition-custom font-medium w-full sm:w-auto flex items-center justify-center">
+                        <i class="fa fa-lock mr-2"></i>密码管理
+                    </a>
+                    {% endif %}
+                </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 查询统计弹窗 -->
+        {% if session.get('user_type') == 'admin' %}
+        <div id="stats-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+            <div class="bg-white rounded-xl shadow-lg p-8 max-w-2xl w-full mx-4 max-h-[80vh] overflow-y-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-semibold">查询统计</h3>
+                    <button id="stats-close" class="text-gray-500 hover:text-gray-700 text-xl">&times;</button>
+                </div>
+                <div id="stats-content" class="space-y-4">
+                    <!-- 统计内容将通过JavaScript动态加载 -->
+                    <div class="text-center py-10">
+                        <i class="fa fa-spinner fa-spin text-primary text-4xl mb-4"></i>
+                        <p>正在加载统计数据...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- JavaScript代码 -->
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                const fileInput = document.getElementById('fileInput');
+                const uploadBtn = document.getElementById('uploadBtn');
+                const statusContainer = document.getElementById('statusContainer');
+                const statusText = document.getElementById('statusText');
+                const progressPercent = document.getElementById('progressPercent');
+                const progressBar = document.getElementById('progressBar');
+                const statusMessage = document.getElementById('statusMessage');
+                const resultMessage = document.getElementById('resultMessage');
+                
+                // 点击上传按钮触发文件选择
+                uploadBtn.addEventListener('click', function() {
+                    fileInput.click();
+                });
+                
+                // 文件选择后处理
+                fileInput.addEventListener('change', function(e) {
+                    const file = e.target.files[0];
+                    if (file) {
+                        uploadFile(file);
+                    }
+                });
+                
+                // 上传文件函数
+                function uploadFile(file) {
+                    // 显示状态容器
+                    statusContainer.classList.remove('hidden');
+                    statusText.textContent = '准备上传...';
+                    progressPercent.textContent = '0%';
+                    progressBar.style.width = '0%';
+                    statusMessage.textContent = '';
+                    resultMessage.classList.add('hidden');
+                    
+                    // 创建FormData对象
+                    const formData = new FormData();
+                    formData.append('file', file);
+                    
+                    // 发送文件上传请求
+                    fetch('/upload', {
+                        method: 'POST',
+                        body: formData
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            // 开始查询任务状态
+                            checkTaskStatus(data.task_id);
+                        } else {
+                            // 显示上传错误
+                            statusContainer.classList.add('hidden');
+                            showResultMessage(data.error, 'error');
+                        }
+                    })
+                    .catch(error => {
+                        statusContainer.classList.add('hidden');
+                        showResultMessage('上传失败：' + error.message, 'error');
+                    });
+                }
+                
+                // 检查任务状态
+                function checkTaskStatus(taskId) {
+                    const checkStatus = () => {
+                        fetch(`/task_status/${taskId}`)
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.success) {
+                                const task = data.task;
+                                
+                                // 更新状态显示
+                                statusText.textContent = getStatusText(task.status);
+                                progressPercent.textContent = task.progress + '%';
+                                progressBar.style.width = task.progress + '%';
+                                statusMessage.textContent = task.message;
+                                
+                                // 如果任务未完成，继续查询
+                                if (task.status === 'converting') {
+                                    setTimeout(checkStatus, 1000);
+                                } else {
+                                    // 任务完成，显示结果
+                                    setTimeout(() => {
+                                        statusContainer.classList.add('hidden');
+                                        if (task.status === 'completed') {
+                                            showResultMessage(task.message, 'success');
+                                        } else {
+                                            showResultMessage(task.message, 'error');
+                                        }
+                                    }, 1000);
+                                }
+                            } else {
+                                statusContainer.classList.add('hidden');
+                                showResultMessage('查询任务状态失败：' + data.error, 'error');
+                            }
+                        })
+                        .catch(error => {
+                            statusContainer.classList.add('hidden');
+                            showResultMessage('查询任务状态失败：' + error.message, 'error');
+                        });
+                    };
+                    
+                    // 立即开始查询
+                    checkStatus();
+                }
+                
+                // 获取状态文本
+                function getStatusText(status) {
+                    const statusMap = {
+                        'converting': '转换中...',
+                        'completed': '转换完成',
+                        'failed': '转换失败'
+                    };
+                    return statusMap[status] || status;
+                }
+                
+                // 显示结果消息
+                function showResultMessage(message, type) {
+                    resultMessage.textContent = message;
+                    resultMessage.className = 'mt-4 p-4 rounded-lg';
+                    
+                    if (type === 'success') {
+                        resultMessage.classList.add('bg-green-50', 'text-green-700', 'border', 'border-green-200');
+                    } else {
+                        resultMessage.classList.add('bg-red-50', 'text-red-700', 'border', 'border-red-200');
+                    }
+                    
+                    resultMessage.classList.remove('hidden');
+                    
+                    // 5秒后自动隐藏成功消息
+                    if (type === 'success') {
+                        setTimeout(() => {
+                            resultMessage.classList.add('hidden');
+                        }, 5000);
+                    }
+                }
+                
+                // 查询统计功能（仅管理员可见）
+                const statsBtn = document.getElementById('stats-btn');
+                const statsModal = document.getElementById('stats-modal');
+                const statsClose = document.getElementById('stats-close');
+                const statsContent = document.getElementById('stats-content');
+                
+                if (statsBtn && statsModal && statsClose && statsContent) {
+                    // 打开统计弹窗
+                    statsBtn.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        statsModal.classList.remove('hidden');
+                        loadStats();
+                    });
+                    
+                    // 关闭统计弹窗
+                    statsClose.addEventListener('click', function() {
+                        statsModal.classList.add('hidden');
+                    });
+                    
+                    // 点击弹窗外部关闭
+                    statsModal.addEventListener('click', function(e) {
+                        if (e.target === statsModal) {
+                            statsModal.classList.add('hidden');
+                        }
+                    });
+                    
+                    // 加载统计数据
+                    function loadStats() {
+                        // 显示加载状态
+                        statsContent.innerHTML = `
+                            <div class="text-center py-10">
+                                <i class="fa fa-spinner fa-spin text-primary text-4xl mb-4"></i>
+                                <p>正在加载统计数据...</p>
+                            </div>
+                        `;
+                        
+                        // 发送请求获取统计数据
+                        fetch('/get_stats')
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.success) {
+                                displayStats(data.stats);
+                            } else {
+                                statsContent.innerHTML = `
+                                    <div class="text-center py-10 text-red-600">
+                                        <i class="fa fa-exclamation-circle text-4xl mb-4"></i>
+                                        <p>加载统计数据失败：${data.error}</p>
+                                    </div>
+                                `;
+                            }
+                        })
+                        .catch(error => {
+                            statsContent.innerHTML = `
+                                <div class="text-center py-10 text-red-600">
+                                    <i class="fa fa-exclamation-circle text-4xl mb-4"></i>
+                                    <p>加载统计数据失败：${error.message}</p>
+                                </div>
+                            `;
+                        });
+                    }
+                    
+                    // 显示统计数据
+                    function displayStats(stats) {
+                        let statsHtml = `
+                            <h4 class="text-lg font-semibold mb-4">按管理部门统计使用频次</h4>
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">管理部门</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">查询频次</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="bg-white divide-y divide-gray-200">
+                        `;
+                        
+                        // 按查询频次降序排序
+                        stats.sort((a, b) => b.count - a.count);
+                        
+                        if (stats.length === 0) {
+                            statsHtml += `
+                                <tr>
+                                    <td colspan="2" class="px-6 py-4 whitespace-nowrap text-center text-gray-500">暂无统计数据</td>
+                                </tr>
+                            `;
+                        } else {
+                            stats.forEach(item => {
+                                statsHtml += `
+                                    <tr>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${item.department}</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${item.count}</td>
+                                    </tr>
+                                `;
+                            });
+                        }
+                        
+                        statsHtml += `
+                                </tbody>
+                            </table>
+                        `;
+                        
+                        statsContent.innerHTML = statsHtml;
+                    }
+                }
+            });
+        </script>
+    </main>
+</body>
+</html>

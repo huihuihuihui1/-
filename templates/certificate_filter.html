@@ -1,0 +1,450 @@
+<html lang="zh-CN">
+<head>
+    <!-- 移除了Vite客户端引用，因为我们不再使用Vite开发服务器 -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>人员资质证书查询系统 - 多证书筛选</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" rel="stylesheet">
+
+    <!-- 配置Tailwind自定义颜色和字体 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#36CFC9',
+                        accent: '#722ED1',
+                        neutral: '#86909C',
+                        light: '#F2F3F5',
+                        dark: '#1D2129'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .shadow-soft {
+                box-shadow: 0 2px 15px rgba(0, 0, 0, 0.05);
+            }
+            .transition-custom {
+                transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans text-dark">
+    <!-- 顶部导航 -->
+    <header class="bg-white shadow-sm sticky top-0 z-50 transition-custom">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <i class="fa fa-sort text-primary text-2xl"></i>
+                <h1 class="text-xl md:text-2xl font-bold text-primary">人员资质证书查询系统</h1>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8 max-w-4xl">
+        <!-- 多证书筛选区域 -->
+        <section class="mb-10">
+            <div class="bg-white rounded-xl shadow-soft p-6 md:p-8">
+                <h2 class="text-xl font-semibold mb-6 flex items-center">
+                    <i class="fa fa-certificate text-accent mr-2"></i>多证书筛选
+                </h2>
+                <form method="post">
+                    <!-- 证书关键词输入 -->
+                    <div class="mb-6">
+                        <label for="certificate_keywords" class="block text-gray-700 mb-2 font-medium">
+                            <i class="fa fa-key text-accent mr-1"></i>证书名称关键词
+                        </label>
+                        <div class="relative">
+                            <input 
+                                type="text" 
+                                id="certificate_keywords" 
+                                name="certificate_keywords" 
+                                placeholder="请输入证书名称关键词（多个请用逗号分隔）" 
+                                class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent/30 focus:border-accent outline-none transition-custom pr-10"
+                                required
+                            >
+                            <i class="fa fa-keyboard-o absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                        </div>
+                        <p class="mt-2 text-sm text-gray-500">
+                            支持多个关键词，用,、，、;、；分隔。系统默认筛选出同时拥有包含所有关键词证书的人员
+                        </p>
+                    </div>
+                    
+                    <!-- 专业关键词输入 -->
+                    <div class="mb-6">
+                        <label for="professional_keywords" class="block text-gray-700 mb-2 font-medium">
+                            <i class="fa fa-book text-accent mr-1"></i>专业关键词（可选）
+                        </label>
+                        <div class="relative">
+                            <input 
+                                type="text" 
+                                id="professional_keywords" 
+                                name="professional_keywords" 
+                                placeholder="请输入专业关键词（多个请用逗号分隔），如：建筑、结构、机电等" 
+                                class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent/30 focus:border-accent outline-none transition-custom pr-10"
+                            >
+                            <i class="fa fa-graduation-cap absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                        </div>
+                        <p class="mt-2 text-sm text-gray-500">
+                            支持多个关键词，用,、，、;、；分隔。系统将筛选出证书名称包含指定关键词且专业匹配的人员
+                        </p>
+                        <!-- 部分满足关键词设置 -->
+                        <div class="mt-3">
+                            <div class="flex items-center">
+                                <button 
+                                    type="button" 
+                                    id="partial_match_btn" 
+                                    class="flex items-center text-primary hover:text-primary/80 transition-custom text-sm font-medium"
+                                >
+                                    <i class="fa fa-check-circle-o mr-1"></i>部分匹配关键词
+                                    <span id="selected_count" class="ml-2 bg-primary/10 text-primary px-2 py-0.5 rounded-full text-xs hidden"></span>
+                                </button>
+                            </div>
+                            <p class="ml-6 mt-1 text-xs text-gray-500">
+                                点击设置需要匹配的关键词数量
+                            </p>
+                            <!-- 隐藏的部分匹配数量输入 -->
+                            <input 
+                                type="hidden" 
+                                id="partial_match" 
+                                name="partial_match" 
+                                value="false" 
+                            >
+                            <input 
+                                type="hidden" 
+                                id="partial_match_count" 
+                                name="partial_match_count" 
+                                value="1" 
+                            >
+                        </div>
+                    </div>
+
+                    <!-- 部门优先级配置 -->
+                    <div class="mb-6">
+                        <label class="block text-gray-700 mb-2 font-medium">
+                            <i class="fa fa-sort-amount-asc text-primary mr-1"></i>部门优先级设置（拖拽调整顺序）
+                        </label>
+                        <div class="p-4 bg-light rounded-lg">
+                            <p class="text-sm text-gray-500 mb-4">
+                                筛选结果将按照以下部门顺序优先显示
+                            </p>
+                            <div id="priority-list" class="space-y-2">
+                                <div class="priority-item p-3 bg-white rounded-lg shadow-sm border border-gray-200 flex items-center sortable-item transition-custom hover:shadow-md" data-value="四川分公司">
+                                    <i class="fa fa-bars text-gray-400 mr-3 cursor-move"></i>
+                                    <span>四川分公司</span>
+                                    <input type="hidden" name="priority" value="四川分公司">
+                                </div>
+                                <div class="priority-item p-3 bg-white rounded-lg shadow-sm border border-gray-200 flex items-center sortable-item transition-custom hover:shadow-md" data-value="重庆分公司">
+                                    <i class="fa fa-bars text-gray-400 mr-3 cursor-move"></i>
+                                    <span>重庆分公司</span>
+                                    <input type="hidden" name="priority" value="重庆分公司">
+                                </div>
+                                <div class="priority-item p-3 bg-white rounded-lg shadow-sm border border-gray-200 flex items-center sortable-item transition-custom hover:shadow-md" data-value="其他">
+                                    <i class="fa fa-bars text-gray-400 mr-3 cursor-move"></i>
+                                    <span>其他</span>
+                                    <input type="hidden" name="priority" value="其他">
+                                </div>
+                            </div>
+
+                            <!-- 添加自定义部门 -->
+                            <div class="mt-4 flex items-center">
+                                <input 
+                                    type="text" 
+                                    id="custom-dept" 
+                                    placeholder="添加自定义部门"
+                                    class="flex-grow p-2 border border-gray-300 rounded-l-lg focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none transition-custom"
+                                >
+                                <button 
+                                    type="button" 
+                                    id="add-dept" 
+                                    class="bg-primary text-white px-4 py-2 rounded-r-lg hover:bg-primary/90 transition-custom"
+                                >
+                                    <i class="fa fa-plus mr-1"></i>添加
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="text-center">
+                        <button type="submit" class="bg-accent text-white px-8 py-3 rounded-lg hover:bg-accent/90 transition-custom font-medium">
+                            <i class="fa fa-search mr-2"></i>开始筛选
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <!-- 部分匹配关键词数量选择模态框 -->
+    <div id="partialMatchModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-xl shadow-lg p-6 max-w-md w-full mx-4">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold text-gray-800">选择匹配关键词数量</h3>
+                <button id="closeModal" class="text-gray-400 hover:text-gray-600 transition-custom">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <div class="mb-4">
+                <p class="text-sm text-gray-600">
+                    您输入了 <span id="totalKeywords" class="font-medium text-primary"></span> 个关键词，请选择需要匹配的数量：
+                </p>
+            </div>
+            
+            <div id="keywordCountOptions" class="space-y-2 mb-6 max-h-60 overflow-y-auto">
+                <!-- 选项将通过JavaScript动态生成 -->
+            </div>
+            
+            <div class="flex justify-end space-x-3">
+                <button id="cancelBtn" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-custom">
+                    取消
+                </button>
+                <button id="confirmBtn" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-custom font-medium">
+                    确认
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+    <script>
+        // 初始化拖拽排序
+        document.addEventListener('DOMContentLoaded', function() {
+            const priorityList = document.getElementById('priority-list');
+            new Sortable(priorityList, {
+                animation: 150,
+                ghostClass: 'sortable-ghost',
+                onEnd: function() {
+                    // 更新隐藏输入字段的值顺序
+                    updatePriorityInputs();
+                }
+            });
+
+            // 添加自定义部门
+            document.getElementById('add-dept').addEventListener('click', function() {
+                const deptInput = document.getElementById('custom-dept');
+                const deptName = deptInput.value.trim();
+                if (deptName) {
+                    // 检查是否已存在
+                    const existingDepts = Array.from(priorityList.querySelectorAll('.priority-item'))
+                        .map(item => item.dataset.value);
+                    if (existingDepts.includes(deptName)) {
+                        alert('该部门已存在！');
+                        return;
+                    }
+
+                    // 创建新部门项
+                    const newItem = document.createElement('div');
+                    newItem.className = 'priority-item p-3 bg-white rounded-lg shadow-sm border border-gray-200 flex items-center sortable-item transition-custom hover:shadow-md';
+                    newItem.dataset.value = deptName;
+                    newItem.innerHTML = `
+                        <i class="fa fa-bars text-gray-400 mr-3 cursor-move"></i>
+                        <span>${deptName}</span>
+                        <input type="hidden" name="priority" value="${deptName}">
+                        <button type="button" class="ml-auto text-gray-400 hover:text-red-500 transition-custom delete-dept">
+                            <i class="fa fa-times"></i>
+                        </button>
+                    `;
+
+                    // 添加删除功能
+                    newItem.querySelector('.delete-dept').addEventListener('click', function() {
+                        newItem.remove();
+                        updatePriorityInputs();
+                    });
+
+                    // 添加到列表
+                    priorityList.appendChild(newItem);
+                    deptInput.value = '';
+                    updatePriorityInputs();
+                }
+            });
+
+            // 更新优先级输入字段
+            function updatePriorityInputs() {
+                const items = priorityList.querySelectorAll('.priority-item');
+                const inputs = document.getElementsByName('priority');
+
+                // 移除所有旧输入
+                inputs.forEach(input => input.remove());
+
+                // 添加新输入，按当前顺序
+                items.forEach(item => {
+                    const value = item.dataset.value;
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'priority';
+                    input.value = value;
+                    item.appendChild(input);
+                });
+            }
+        });
+        
+        // 部分匹配关键词数量选择功能
+        const partialMatchBtn = document.getElementById('partial_match_btn');
+        const partialMatchModal = document.getElementById('partialMatchModal');
+        const closeModal = document.getElementById('closeModal');
+        const cancelBtn = document.getElementById('cancelBtn');
+        const confirmBtn = document.getElementById('confirmBtn');
+        const totalKeywords = document.getElementById('totalKeywords');
+        const keywordCountOptions = document.getElementById('keywordCountOptions');
+        const certificateKeywords = document.getElementById('certificate_keywords');
+        const partialMatch = document.getElementById('partial_match');
+        const partialMatchCount = document.getElementById('partial_match_count');
+        const selectedCount = document.getElementById('selected_count');
+        
+        let selectedOption = null;
+        
+        // 打开模态框
+        partialMatchBtn.addEventListener('click', function() {
+            // 解析关键词数量
+            const keywords = certificateKeywords.value.trim();
+            if (!keywords) {
+                alert('请先输入证书关键词');
+                return;
+            }
+            
+            // 使用正则表达式分割关键词
+            const keywordList = keywords.split(/[,，;；]/).filter(kw => kw.trim());
+            const keywordsNum = keywordList.length;
+            
+            if (keywordsNum === 0) {
+                alert('请输入有效的证书关键词');
+                return;
+            }
+            
+            // 更新模态框中的关键词总数
+            totalKeywords.textContent = keywordsNum;
+            
+            // 生成选项
+            generateKeywordCountOptions(keywordsNum);
+            
+            // 显示模态框
+            partialMatchModal.classList.remove('hidden');
+        });
+        
+        // 生成关键词数量选项
+        function generateKeywordCountOptions(keywordsNum) {
+            // 清空现有选项
+            keywordCountOptions.innerHTML = '';
+            
+            // 生成从1到keywordsNum的选项
+            for (let i = 1; i <= keywordsNum; i++) {
+                const optionDiv = document.createElement('div');
+                optionDiv.className = 'flex items-center p-3 border border-gray-200 rounded-lg hover:bg-primary/5 transition-custom cursor-pointer';
+                optionDiv.dataset.count = i;
+                
+                // 单选按钮样式
+                const radio = document.createElement('div');
+                radio.className = 'w-4 h-4 rounded-full border-2 border-gray-300 mr-3 flex items-center justify-center transition-custom';
+                
+                // 选项文本
+                const text = document.createElement('span');
+                text.className = 'text-sm text-gray-700';
+                
+                if (i === 1) {
+                    text.textContent = `至少匹配 ${i} 个关键词`;
+                } else {
+                    text.textContent = `至少匹配 ${i} 个关键词`;
+                }
+                
+                optionDiv.appendChild(radio);
+                optionDiv.appendChild(text);
+                
+                // 添加点击事件
+                optionDiv.addEventListener('click', function() {
+                    selectOption(this);
+                });
+                
+                keywordCountOptions.appendChild(optionDiv);
+            }
+            
+            // 默认选择当前设置的数量
+            const currentCount = parseInt(partialMatchCount.value);
+            if (currentCount >= 1 && currentCount <= keywordsNum) {
+                const defaultOption = keywordCountOptions.querySelector(`[data-count="${currentCount}"]`);
+                if (defaultOption) {
+                    selectOption(defaultOption);
+                }
+            }
+        }
+        
+        // 选择选项
+        function selectOption(option) {
+            // 移除所有选项的选中状态
+            keywordCountOptions.querySelectorAll('[data-count]').forEach(opt => {
+                const radio = opt.querySelector('div:first-child');
+                radio.className = 'w-4 h-4 rounded-full border-2 border-gray-300 mr-3 flex items-center justify-center transition-custom';
+                opt.className = 'flex items-center p-3 border border-gray-200 rounded-lg hover:bg-primary/5 transition-custom cursor-pointer';
+            });
+            
+            // 设置当前选项为选中状态
+            const radio = option.querySelector('div:first-child');
+            radio.className = 'w-4 h-4 rounded-full border-2 border-primary bg-primary mr-3 flex items-center justify-center transition-custom';
+            radio.innerHTML = '<i class="fa fa-check text-white text-xs"></i>';
+            option.className = 'flex items-center p-3 border border-primary bg-primary/5 rounded-lg hover:bg-primary/5 transition-custom cursor-pointer';
+            
+            // 保存选中的选项
+            selectedOption = option;
+        }
+        
+        // 关闭模态框
+        function closeModalFunc() {
+            partialMatchModal.classList.add('hidden');
+        }
+        
+        // 确认选择
+        confirmBtn.addEventListener('click', function() {
+            if (!selectedOption) {
+                alert('请选择需要匹配的关键词数量');
+                return;
+            }
+            
+            // 获取选中的数量
+            const count = selectedOption.dataset.count;
+            
+            // 更新隐藏输入字段
+            partialMatch.value = 'true';
+            partialMatchCount.value = count;
+            
+            // 更新UI显示
+            selectedCount.textContent = `至少匹配 ${count} 个`;
+            selectedCount.classList.remove('hidden');
+            
+            // 关闭模态框
+            closeModalFunc();
+        });
+        
+        // 取消选择
+        cancelBtn.addEventListener('click', closeModalFunc);
+        
+        // 点击关闭按钮
+        closeModal.addEventListener('click', closeModalFunc);
+        
+        // 点击模态框外部关闭
+        partialMatchModal.addEventListener('click', function(e) {
+            if (e.target === partialMatchModal) {
+                closeModalFunc();
+            }
+        });
+        
+        // 按ESC键关闭
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && !partialMatchModal.classList.contains('hidden')) {
+                closeModalFunc();
+            }
+        });
+    </script>
+</body>
+</html>

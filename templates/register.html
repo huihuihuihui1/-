@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>立即注册 - 人员资质证书查询系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" rel="stylesheet">
+
+    <!-- 配置Tailwind自定义颜色和字体 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#36CFC9',
+                        accent: '#722ED1',
+                        neutral: '#86909C',
+                        light: '#F2F3F5',
+                        dark: '#1D2129'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .shadow-soft {
+                box-shadow: 0 2px 15px rgba(0, 0, 0, 0.05);
+            }
+            .transition-custom {
+                transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans text-dark min-h-screen flex items-center justify-center">
+    <div class="container mx-auto px-4 py-8">
+        <div class="max-w-md mx-auto bg-white rounded-xl shadow-soft p-8">
+            <!-- 产品标识 -->
+            <div class="text-center mb-8">
+                <div class="flex items-center justify-center space-x-3 mb-4">
+                    <i class="fa fa-sort text-primary text-3xl"></i>
+                    <h1 class="text-2xl font-bold text-primary">人员资质证书查询系统</h1>
+                </div>
+                <h2 class="text-xl font-semibold text-dark">立即注册</h2>
+            </div>
+
+
+
+            <!-- 注册表单 -->
+            <form method="POST" action="/register" class="space-y-6">
+                <!-- 错误提示 -->
+                {% if error %}
+                <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
+                    <i class="fa fa-exclamation-circle mr-2"></i>{{ error }}
+                </div>
+                {% endif %}
+
+                <!-- 用户类型选择 -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">用户类型</label>
+                    <div class="flex gap-4">
+                        <label class="flex items-center space-x-2">
+                            <input 
+                                type="radio" 
+                                name="user_type" 
+                                value="user" 
+                                checked 
+                                class="text-primary focus:ring-primary"
+                            >
+                            <span>普通用户</span>
+                        </label>
+                        <label class="flex items-center space-x-2">
+                            <input 
+                                type="radio" 
+                                name="user_type" 
+                                value="admin" 
+                                class="text-primary focus:ring-primary"
+                            >
+                            <span>管理员</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 管理部门 -->
+                <div>
+                    <label for="department" class="block text-sm font-medium text-gray-700 mb-1">管理部门</label>
+                    <input 
+                        type="text" 
+                        id="department" 
+                        name="department" 
+                        placeholder="请输入管理部门" 
+                        required 
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition-custom"
+                        autocomplete="off"
+                    >
+                    <p id="department-error" class="text-xs text-red-600 mt-1 hidden"></p>
+                </div>
+
+                <!-- 用户名输入框 -->
+                <div>
+                    <label for="username" class="block text-sm font-medium text-gray-700 mb-1">用户名</label>
+                    <input 
+                        type="text" 
+                        id="username" 
+                        name="username" 
+                        placeholder="请输入用户名" 
+                        required 
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition-custom"
+                        autocomplete="off"
+                    >
+                    <p class="text-xs text-gray-500 mt-1">6-20位，支持字母/数字/下划线</p>
+                    <p id="username-error" class="text-xs text-red-600 mt-1 hidden"></p>
+                </div>
+
+                <!-- 密码输入框 -->
+                <div>
+                    <label for="password" class="block text-sm font-medium text-gray-700 mb-1">密码</label>
+                    <div class="relative">
+                        <input 
+                            type="password" 
+                            id="password" 
+                            name="password" 
+                            placeholder="请输入密码" 
+                            required 
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition-custom"
+                        >
+                        <button 
+                            type="button" 
+                            id="toggle-password" 
+                            class="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-primary transition-custom"
+                        >
+                            <i class="fa fa-eye-slash"></i>
+                        </button>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-1">8-20位，含字母+数字</p>
+                    <p id="password-error" class="text-xs text-red-600 mt-1 hidden"></p>
+                </div>
+
+                <!-- 确认密码输入框 -->
+                <div>
+                    <label for="confirm_password" class="block text-sm font-medium text-gray-700 mb-1">确认密码</label>
+                    <input 
+                        type="password" 
+                        id="confirm_password" 
+                        name="confirm_password" 
+                        placeholder="请再次输入密码" 
+                        required 
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition-custom"
+                    >
+                    <p id="confirm-password-error" class="text-xs text-red-600 mt-1 hidden"></p>
+                </div>
+
+                <!-- 邮箱输入框 -->
+                <div>
+                    <label for="email" class="block text-sm font-medium text-gray-700 mb-1">邮箱（可选）</label>
+                    <input 
+                        type="email" 
+                        id="email" 
+                        name="email" 
+                        placeholder="请输入邮箱" 
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition-custom"
+                    >
+                    <p id="email-error" class="text-xs text-red-600 mt-1 hidden"></p>
+                </div>
+
+                <!-- 手机号输入框 -->
+                <div>
+                    <label for="phone" class="block text-sm font-medium text-gray-700 mb-1">手机号（可选）</label>
+                    <input 
+                        type="tel" 
+                        id="phone" 
+                        name="phone" 
+                        placeholder="请输入手机号" 
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition-custom"
+                    >
+                    <p id="phone-error" class="text-xs text-red-600 mt-1 hidden"></p>
+                </div>
+
+                <!-- 注册按钮 -->
+                <button 
+                    type="submit" 
+                    id="register-btn" 
+                    class="w-full bg-primary text-white px-4 py-3 rounded-lg hover:bg-primary/90 transition-custom font-medium flex items-center justify-center"
+                >
+                    <span id="register-text">注册</span>
+                    <span id="register-loading" class="hidden ml-2">
+                        <i class="fa fa-spinner fa-spin"></i>
+                    </span>
+                </button>
+
+                <!-- 登录入口 -->
+                <div class="text-center">
+                    <p class="text-sm text-gray-600">
+                        已有账号？ <a href="{{ url_for('login') }}" class="text-primary hover:underline">立即登录</a>
+                    </p>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- JavaScript代码 -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 密码显示/隐藏切换
+            const togglePasswordBtn = document.getElementById('toggle-password');
+            const passwordInput = document.getElementById('password');
+            const confirmPasswordInput = document.getElementById('confirm_password');
+            
+            if (togglePasswordBtn) {
+                togglePasswordBtn.addEventListener('click', function() {
+                    const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+                    passwordInput.setAttribute('type', type);
+                    confirmPasswordInput.setAttribute('type', type);
+                    
+                    // 切换图标
+                    const icon = togglePasswordBtn.querySelector('i');
+                    if (type === 'password') {
+                        icon.classList.remove('fa-eye');
+                        icon.classList.add('fa-eye-slash');
+                    } else {
+                        icon.classList.remove('fa-eye-slash');
+                        icon.classList.add('fa-eye');
+                    }
+                });
+            }
+            
+            // 表单元素
+            const usernameInput = document.getElementById('username');
+            const usernameError = document.getElementById('username-error');
+            const passwordInput = document.getElementById('password');
+            const passwordError = document.getElementById('password-error');
+            const confirmPasswordInput = document.getElementById('confirm_password');
+            const confirmPasswordError = document.getElementById('confirm-password-error');
+            const emailInput = document.getElementById('email');
+            const emailError = document.getElementById('email-error');
+            const phoneInput = document.getElementById('phone');
+            const phoneError = document.getElementById('phone-error');
+            const departmentInput = document.getElementById('department');
+            const departmentError = document.getElementById('department-error');
+
+            // 用户名验证
+            if (usernameInput && usernameError) {
+                usernameInput.addEventListener('input', function() {
+                    const value = this.value;
+                    usernameError.classList.add('hidden');
+                    
+                    if (value) {
+                        if (value.length < 6) {
+                            usernameError.textContent = '用户名长度不能少于6位';
+                            usernameError.classList.remove('hidden');
+                        } else if (value.length > 20) {
+                            usernameError.textContent = '用户名长度不能超过20位';
+                            usernameError.classList.remove('hidden');
+                        } else if (!/^[a-zA-Z0-9_]+$/.test(value)) {
+                            usernameError.textContent = '用户名只能包含字母、数字和下划线';
+                            usernameError.classList.remove('hidden');
+                        }
+                    }
+                });
+            }
+
+            // 密码强度验证
+            if (passwordInput && passwordError) {
+                passwordInput.addEventListener('input', function() {
+                    const value = this.value;
+                    passwordError.classList.add('hidden');
+                    
+                    if (value) {
+                        if (value.length < 8) {
+                            passwordError.textContent = '密码长度不能少于8位';
+                            passwordError.classList.remove('hidden');
+                        } else if (value.length > 20) {
+                            passwordError.textContent = '密码长度不能超过20位';
+                            passwordError.classList.remove('hidden');
+                        } else if (!/(?=.*[a-zA-Z])(?=.*\d)/.test(value)) {
+                            passwordError.textContent = '密码必须包含字母和数字';
+                            passwordError.classList.remove('hidden');
+                        }
+                    }
+                });
+            }
+
+            // 确认密码验证
+            if (confirmPasswordInput && confirmPasswordError && passwordInput) {
+                confirmPasswordInput.addEventListener('input', function() {
+                    const value = this.value;
+                    const passwordValue = passwordInput.value;
+                    confirmPasswordError.classList.add('hidden');
+                    
+                    if (value && passwordValue && value !== passwordValue) {
+                        confirmPasswordError.textContent = '两次输入的密码不一致';
+                        confirmPasswordError.classList.remove('hidden');
+                    }
+                });
+            }
+
+            // 邮箱格式验证
+            if (emailInput && emailError) {
+                emailInput.addEventListener('input', function() {
+                    const value = this.value;
+                    emailError.classList.add('hidden');
+                    
+                    if (value && !/^[^@]+@[^@]+\.[^@]+$/.test(value)) {
+                        emailError.textContent = '邮箱格式不正确';
+                        emailError.classList.remove('hidden');
+                    }
+                });
+            }
+
+            // 手机号格式验证
+            if (phoneInput && phoneError) {
+                phoneInput.addEventListener('input', function() {
+                    const value = this.value;
+                    phoneError.classList.add('hidden');
+                    
+                    if (value && !/^\d{11}$/.test(value)) {
+                        phoneError.textContent = '手机号必须是11位数字';
+                        phoneError.classList.remove('hidden');
+                    }
+                });
+            }
+            
+            // 管理部门验证
+            if (departmentInput && departmentError) {
+                departmentInput.addEventListener('input', function() {
+                    const value = this.value;
+                    departmentError.classList.add('hidden');
+                    
+                    if (value && value.trim() === '') {
+                        departmentError.textContent = '管理部门不能为空';
+                        departmentError.classList.remove('hidden');
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>

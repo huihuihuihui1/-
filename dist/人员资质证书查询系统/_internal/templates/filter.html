@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>人员资质证书查询系统 - 筛选数据</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+
+    <!-- 配置Tailwind自定义颜色和字体 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#36CFC9',
+                        accent: '#722ED1',
+                        neutral: '#86909C',
+                        light: '#F2F3F5',
+                        dark: '#1D2129'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .shadow-soft {
+                box-shadow: 0 2px 15px rgba(0, 0, 0, 0.05);
+            }
+            .transition-custom {
+                transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            }
+            .sortable-ghost {
+                opacity: 0.5;
+                background: #f1f5f9;
+            }
+            .sortable-item {
+                cursor: grab;
+            }
+            .sortable-item:active {
+                cursor: grabbing;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans text-dark">
+    <!-- 顶部导航 -->
+    <header class="bg-white shadow-sm sticky top-0 z-50 transition-custom">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <i class="fa fa-sort text-primary text-2xl"></i>
+                <h1 class="text-xl md:text-2xl font-bold text-primary">人员资质证书查询系统</h1>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8 max-w-4xl">
+        <!-- 筛选区域 -->
+        <section class="mb-10">
+            <div class="bg-white rounded-xl shadow-soft p-6 md:p-8">
+                <h2 class="text-xl font-semibold mb-6 flex items-center">
+                    <i class="fa fa-filter text-primary mr-2"></i>筛选数据
+                </h2>
+                <form method="post">
+                    <!-- 关键字输入 -->
+                    <div class="mb-6">
+                        <label for="keyword" class="block text-gray-700 mb-2 font-medium">
+                            <i class="fa fa-key text-primary mr-1"></i>关键字
+                        </label>
+                        <div class="relative">
+                            <input 
+                                type="text" 
+                                id="keyword" 
+                                name="keyword" 
+                                placeholder="请输入C列关键字进行筛选（例如：工程师）" 
+                                class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none transition-custom pr-10"
+                                required
+                            >
+                            <i class="fa fa-keyboard-o absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                        </div>
+                        <p class="mt-2 text-sm text-gray-500">
+                            支持模糊搜索，将匹配所有包含此关键字的C列项
+                        </p>
+                    </div>
+
+                    <!-- 优先级配置 -->
+                    <div class="mb-6">
+                        <label class="block text-gray-700 mb-2 font-medium">
+                            <i class="fa fa-sort-amount-asc text-primary mr-1"></i>部门优先级设置（拖拽调整顺序）
+                        </label>
+                        <div class="p-4 bg-light rounded-lg">
+                            <p class="text-sm text-gray-500 mb-4">
+                                筛选结果将按照以下部门顺序优先显示
+                            </p>
+                            <div id="priority-list" class="space-y-2">
+                                <div class="priority-item p-3 bg-white rounded-lg shadow-sm border border-gray-200 flex items-center sortable-item transition-custom hover:shadow-md" data-value="四川分公司">
+                                    <i class="fa fa-bars text-gray-400 mr-3 cursor-move"></i>
+                                    <span>四川分公司</span>
+                                    <input type="hidden" name="priority" value="四川分公司">
+                                </div>
+                                <div class="priority-item p-3 bg-white rounded-lg shadow-sm border border-gray-200 flex items-center sortable-item transition-custom hover:shadow-md" data-value="重庆分公司">
+                                    <i class="fa fa-bars text-gray-400 mr-3 cursor-move"></i>
+                                    <span>重庆分公司</span>
+                                    <input type="hidden" name="priority" value="重庆分公司">
+                                </div>
+                                <div class="priority-item p-3 bg-white rounded-lg shadow-sm border border-gray-200 flex items-center sortable-item transition-custom hover:shadow-md" data-value="其他">
+                                    <i class="fa fa-bars text-gray-400 mr-3 cursor-move"></i>
+                                    <span>其他</span>
+                                    <input type="hidden" name="priority" value="其他">
+                                </div>
+                            </div>
+
+                            <!-- 添加自定义部门 -->
+                            <div class="mt-4 flex items-center">
+                                <input 
+                                    type="text" 
+                                    id="custom-dept" 
+                                    placeholder="添加自定义部门"
+                                    class="flex-grow p-2 border border-gray-300 rounded-l-lg focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none transition-custom"
+                                >
+                                <button 
+                                    type="button" 
+                                    id="add-dept" 
+                                    class="bg-primary text-white px-4 py-2 rounded-r-lg hover:bg-primary/90 transition-custom"
+                                >
+                                    <i class="fa fa-plus mr-1"></i>添加
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="text-center">
+                        <button type="submit" class="bg-primary text-white px-8 py-3 rounded-lg hover:bg-primary/90 transition-custom font-medium">
+                            <i class="fa fa-search mr-2"></i>开始筛选
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // 初始化拖拽排序
+        document.addEventListener('DOMContentLoaded', function() {
+            const priorityList = document.getElementById('priority-list');
+            new Sortable(priorityList, {
+                animation: 150,
+                ghostClass: 'sortable-ghost',
+                onEnd: function() {
+                    // 更新隐藏输入字段的值顺序
+                    updatePriorityInputs();
+                }
+            });
+
+            // 添加自定义部门
+            document.getElementById('add-dept').addEventListener('click', function() {
+                const deptInput = document.getElementById('custom-dept');
+                const deptName = deptInput.value.trim();
+                if (deptName) {
+                    // 检查是否已存在
+                    const existingDepts = Array.from(priorityList.querySelectorAll('.priority-item'))
+                        .map(item => item.dataset.value);
+                    if (existingDepts.includes(deptName)) {
+                        alert('该部门已存在！');
+                        return;
+                    }
+
+                    // 创建新部门项
+                    const newItem = document.createElement('div');
+                    newItem.className = 'priority-item p-3 bg-white rounded-lg shadow-sm border border-gray-200 flex items-center sortable-item transition-custom hover:shadow-md';
+                    newItem.dataset.value = deptName;
+                    newItem.innerHTML = `
+                        <i class="fa fa-bars text-gray-400 mr-3 cursor-move"></i>
+                        <span>${deptName}</span>
+                        <input type="hidden" name="priority" value="${deptName}">
+                        <button type="button" class="ml-auto text-gray-400 hover:text-red-500 transition-custom delete-dept">
+                            <i class="fa fa-times"></i>
+                        </button>
+                    `;
+
+                    // 添加删除功能
+                    newItem.querySelector('.delete-dept').addEventListener('click', function() {
+                        newItem.remove();
+                        updatePriorityInputs();
+                    });
+
+                    // 添加到列表
+                    priorityList.appendChild(newItem);
+                    deptInput.value = '';
+                    updatePriorityInputs();
+                }
+            });
+
+            // 更新优先级输入字段顺序
+            function updatePriorityInputs() {
+                const items = priorityList.querySelectorAll('.priority-item');
+                priorityList.innerHTML = '';
+                items.forEach((item, index) => {
+                    // 更新输入字段的值顺序
+                    const input = item.querySelector('input[name="priority"]');
+                    if (input) {
+                        input.value = item.dataset.value;
+                    }
+                    priorityList.appendChild(item);
+                });
+            }
+
+            // 初始项没有删除按钮，所以不需要添加事件监听器
+            // 动态添加的项会在创建时添加事件监听器
+        });
+
+    </script>
+</body>
+</html>

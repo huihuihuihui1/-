@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>人员资质证书查询系统 - 详细信息</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" rel="stylesheet">
+
+    <!-- 配置Tailwind自定义颜色和字体 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#36CFC9',
+                        accent: '#722ED1',
+                        neutral: '#86909C',
+                        light: '#F2F3F5',
+                        dark: '#1D2129'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .shadow-soft {
+                box-shadow: 0 2px 15px rgba(0, 0, 0, 0.05);
+            }
+            .transition-custom {
+                transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            }
+            .cert-card-hover {
+                transition: transform 0.3s, box-shadow 0.3s;
+            }
+            .cert-card-hover:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans text-dark">
+    <!-- 顶部导航 -->
+    <header class="bg-white shadow-sm sticky top-0 z-50 transition-custom">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <i class="fa fa-sort text-primary text-2xl"></i>
+                <h1 class="text-xl md:text-2xl font-bold text-primary">人员资质证书查询系统</h1>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8 max-w-4xl">
+        <!-- 详细信息区域 -->
+        <section class="mb-10">
+            <div class="bg-white rounded-xl shadow-soft p-6 md:p-8">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-semibold flex items-center">
+                        <i class="fa fa-info-circle text-primary mr-2"></i>详细信息
+                    </h2>
+                    <a href="javascript:history.back()" class="inline-flex items-center bg-light text-neutral px-4 py-2 rounded-lg hover:bg-gray-200 transition-custom">
+                        <i class="fa fa-arrow-left mr-1"></i>返回列表
+                    </a>
+                </div>
+
+                <div class="bg-primary/5 rounded-xl p-5 mb-6 border border-primary/20">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between">
+                        <div>
+                            <h3 class="text-xl font-bold text-primary mb-1">{{ basic_info['所属人员.姓名'] }}</h3>
+                            <p class="text-sm text-neutral">{{ basic_info['管理部门'] }} | 共 {{ certificates|length }} 个证书</p>
+                        </div>
+                        <div class="mt-4 md:mt-0">
+                            <span class="bg-primary text-white text-xs px-3 py-1 rounded-full">
+                                {{ basic_info['编码'] }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                    <div class="space-y-4">
+                        <div class="flex items-start">
+                            <div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary mr-4 flex-shrink-0">
+                                <i class="fa fa-user"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-sm text-gray-500">姓名</h4>
+                                <p class="font-medium">{{ basic_info['所属人员.姓名'] }}</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start">
+                            <div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary mr-4 flex-shrink-0">
+                                <i class="fa fa-id-card"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-sm text-gray-500">人员编码</h4>
+                                <p class="font-medium">{{ basic_info['编码'] }}</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start">
+                            <div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary mr-4 flex-shrink-0">
+                                <i class="fa fa-building"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-sm text-gray-500">部门</h4>
+                                <p class="font-medium">{{ basic_info['管理部门'] }}</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start">
+                            <div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary mr-4 flex-shrink-0">
+                                <i class="fa fa-phone"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-sm text-gray-500">联系电话</h4>
+                                <p class="font-medium">{{ basic_info.get('联系电话', 'N/A') }}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="flex items-start">
+                            <div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary mr-4 flex-shrink-0">
+                                <i class="fa fa-envelope"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-sm text-gray-500">邮箱</h4>
+                                <p class="font-medium">{{ basic_info.get('邮箱', 'N/A') }}</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start">
+                            <div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary mr-4 flex-shrink-0">
+                                <i class="fa fa-birthday-cake"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-sm text-gray-500">出生日期</h4>
+                                <p class="font-medium">{{ basic_info.get('出生日期', 'N/A') }}</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start">
+                            <div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary mr-4 flex-shrink-0">
+                                <i class="fa fa-calendar"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-sm text-gray-500">入职日期</h4>
+                                <p class="font-medium">{{ basic_info.get('入职日期', 'N/A') }}</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start">
+                            <div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary mr-4 flex-shrink-0">
+                                <i class="fa fa-graduation-cap"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-sm text-gray-500">学历</h4>
+                                <p class="font-medium">{{ basic_info.get('学历', 'N/A') }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-8">
+                    <h4 class="text-lg font-semibold mb-4 flex items-center">
+                        <i class="fa fa-certificate text-primary mr-2"></i>证书详情
+                    </h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {% for cert in certificates %}
+                            <div class="bg-white rounded-xl shadow-soft p-5 border border-gray-100 cert-card-hover">
+                                <div class="flex justify-between items-start mb-3">
+                                    <h5 class="font-bold text-primary">{{ cert.certificate_name }}</h5>
+                                    <span class="bg-{{ 'green' if cert.status == '在库' else 'red' }}-100 text-{{ 'green' if cert.status == '在库' else 'red' }}-800 text-xs px-2 py-1 rounded-full">
+                                        {{ cert.status }}
+                                    </span>
+                                </div>
+                                <div class="space-y-2 text-sm">
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-500">证书编号:</span>
+                                        <span class="font-medium">{{ cert.certificate_id }}</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-500">专业:</span>
+                                        <span class="font-medium">{{ cert.major }}</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-500">发证机构:</span>
+                                        <span class="font-medium">{{ cert.issuing_authority }}</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-500">发证日期:</span>
+                                        <span class="font-medium">{{ cert.issue_date }}</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-500">有效期至:</span>
+                                        <span class="font-medium">{{ cert.expiry_date }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // 页面加载完成后的操作
+        document.addEventListener('DOMContentLoaded', function() {
+            // 可以添加一些交互效果
+        });
+    </script>
+</body>
+</html>
